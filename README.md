@@ -253,15 +253,15 @@ Fast execution flows also:
 
 ### Build a zap-out
 
-`Build a zap-out on BSC for position 12345 in pool 0x..., withdraw everything into USDT`
+`Build a zap-out on BSC for position 12345 in pool 0x..., withdraw everything into USDT.`
 
 ### Execute a zap-out
 
-`Zap out immediately on BSC from Uniswap V4 pool 0x... for position 12345 into USDT, withdraw all liquidity, and burn the NFT.`
+`Zap out immediately on BSC from Uniswap V4 pool 0x... for position 12345 into USDT.`
 
 ### Create a limit order
 
-`Create a limit order on Ethereum to sell 1000 USDC for 0.5 WETH.`
+`Create a limit order on Ethereum to sell 1000 USDC for 0.5 WETH at price $4000.`
 
 ### Query positions
 
