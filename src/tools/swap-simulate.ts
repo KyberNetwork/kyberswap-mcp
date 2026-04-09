@@ -22,7 +22,7 @@ function extractRevertReason(error: unknown): string | null {
 export function registerSwapSimulate(server: McpServer) {
   server.tool(
     "swap-simulate",
-    "Dry-run a swap transaction using eth_call — no gas spent, no wallet required. Use after swap-build to verify the route is still valid before calling swap-execute. Routes expire in ~30 seconds.",
+    "Dry-run a swap transaction using eth_call — no gas spent, no wallet required. Use after swap-build to verify the route is still valid before signing and broadcasting with your own wallet. Routes expire in ~30 seconds.",
     {
       chain: z.string().describe("Chain name or chain ID"),
       to: z.string().describe("Router contract address (from swap-build output)"),
@@ -46,7 +46,7 @@ export function registerSwapSimulate(server: McpServer) {
           status: "success",
           chain: chain.slug,
           message: "Simulation passed — the route is valid and would succeed on-chain.",
-          nextStep: "Call swap-execute with the same to/data/value/tokenInAddress/amountInWei to broadcast.",
+          nextStep: "Sign the calldata (to/data/value) from swap-build with your own wallet and broadcast. Then use swap-status with the resulting txHash to confirm inclusion.",
         });
       } catch (error: any) {
         const revertReason = extractRevertReason(error);
@@ -62,7 +62,7 @@ export function registerSwapSimulate(server: McpServer) {
             "Insufficient token balance or allowance",
             "Slippage exceeded — price moved since the quote was generated",
           ],
-          nextStep: "If the route expired, use swap-build to get a fresh route then retry swap-simulate before swap-execute.",
+          nextStep: "If the route expired, call swap-build again for a fresh route, then retry swap-simulate before signing and broadcasting.",
         });
       }
     },

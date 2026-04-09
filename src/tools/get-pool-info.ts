@@ -38,7 +38,7 @@ function matchesPair(pool: any, tokenA?: string, tokenB?: string): boolean {
 export function registerGetPoolInfo(server: McpServer) {
   server.tool(
     "get-pool-info",
-    "Get liquidity pool information from KyberSwap. Informational only: use it to inspect candidate pools, then ask the user to confirm the exact pool before calling zap or zap-fast.",
+    "Get liquidity pool information from KyberSwap. Informational only: use it to inspect candidate pools, then ask the user to confirm the exact pool before calling zap.",
     {
       chain: z.string().describe("Chain name (e.g. ethereum, arbitrum) or chain ID"),
       poolAddress: z.string().optional().describe("Specific pool address to query"),
@@ -104,7 +104,7 @@ export function registerGetPoolInfo(server: McpServer) {
             selectionRequired,
             executeReady: false,
             nextStep: selectionRequired
-              ? "Ask the user to confirm the exact pool address or pool ID and the intended range before calling zap or zap-fast. Do not auto-execute or auto-retry ranked pools."
+              ? "Ask the user to confirm the exact pool address or pool ID and the intended range before calling zap. Do not auto-select ranked pools."
               : "If the user confirms this exact pool, you can proceed to zap with an explicit range or fullRange=true where supported.",
           },
           pools: Array.isArray(pools) ? pools.map((pool: any) => ({

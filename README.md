@@ -1,12 +1,14 @@
 # KyberSwap MCP Server
 
-An MCP (Model Context Protocol) server that exposes KyberSwap trading, liquidity, and order-management flows as 12 tools for LLM agents.
+An MCP (Model Context Protocol) server that exposes KyberSwap trading, liquidity, and limit-order flows as 13 tools for LLM agents and developer workflows.
 
-The server currently includes:
+The server is **read-only and calldata-building**: it never holds private keys or signs transactions. It returns reviewable calldata or EIP-712 typed data, and you sign and broadcast with your own wallet (Foundry, viem, ethers, MetaMask, hardware wallet, etc.).
+
+The server includes:
 - Read-only market and portfolio tools
-- Swap build and execution flows
-- Zap-in and zap-out flows for liquidity management
-- Limit-order creation and cancellation flows
+- Swap and zap calldata builders
+- On-chain simulation and transaction status verifiers
+- Gasless limit-order build/submit and cancel/submit flows
 
 ## Tool Overview
 
@@ -19,24 +21,25 @@ The server currently includes:
 | `order-manager` | Query open, filled, cancelled, or expired limit orders for a wallet |
 | `position-manager` | Query concentrated-liquidity positions, value, fees, and APR for a wallet |
 
-### Build tools
+### Build tools (calldata only — no broadcast)
 | Tool | Description |
 |------|-------------|
-| `swap-build` | Build calldata for a swap without broadcasting |
-| `zap` | Build calldata for `zap in` or `zap out` without broadcasting |
+| `swap-build` | Build calldata `(to, data, value)` for a swap. Requires `sender`. |
+| `zap` | Build calldata for `zap in` or `zap out`. Requires `sender`. |
 
-### Execute tools
+### Verify tools (no wallet, no gas)
 | Tool | Description |
 |------|-------------|
-| `swap-execute` | Execute a pre-built swap transaction |
-| `swap-execute-fast` | Quote, build, approve, simulate, and execute a swap in one call |
-| `zap-fast` | Build, approve, simulate, and execute `zap in` or `zap out` in one call |
+| `swap-simulate` | Dry-run swap calldata via `eth_call`. Returns `success` or decoded revert reason. |
+| `swap-status` | Check receipt status of a submitted tx. Decodes revert reason on failure. |
 
-### Limit-order tools
+### Limit-order tools (build → sign externally → submit)
 | Tool | Description |
 |------|-------------|
-| `limit-order` | Create, cancel, or hard-cancel KyberSwap limit orders |
-| `limit-order-fast` | Create and sign a gasless limit order in one call |
+| `limit-order-build` | Build a gasless limit order. Returns EIP-712 typed data to sign. |
+| `limit-order-submit` | Submit a signed limit order. Returns the order ID. |
+| `limit-order-cancel-build` | Build a gasless cancel for one or more orders. Returns EIP-712 typed data. |
+| `limit-order-cancel-submit` | Submit a signed cancel. Gasless window is ~90 seconds from order creation. |
 
 ## Supported Chains
 
@@ -60,7 +63,6 @@ The chain registry currently includes 18 EVM chains:
 - `etherlink`
 - `monad`
 - `megaeth`
-
 
 ## Installation
 
@@ -88,53 +90,18 @@ Or run the built server:
 npm start
 ```
 
-## Wallet Configuration
+## Configuration
 
-Execution tools require a wallet. Read-only tools do not.
+The server does not require any wallet secrets. There are no `PRIVATE_KEY`, `KEYSTORE_PATH`, or similar environment variables — the server never signs transactions.
 
-The server supports:
-- Raw private key
-- Foundry keystore
-- Config discovery from local Claude/Codex settings files
-
-### Environment variables
-
-Supported environment keys:
+Optional: override the default public RPC for any chain by setting `RPC_URL_<CHAIN_SLUG_UPPER>`, e.g.
 
 ```bash
-export PRIVATE_KEY=0x...
+export RPC_URL_ETHEREUM=https://eth.your-rpc.example
+export RPC_URL_BASE=https://base.your-rpc.example
 ```
 
-or
-
-```bash
-export KYBERSWAP_PRIVATE_KEY=0x...
-```
-
-Foundry keystore:
-
-```bash
-export KEYSTORE_PATH=/home/user/.foundry/keystores/["yourKeyStoreName"]
-export KEYSTORE_PASSWORD=yourpassword
-```
-
-or
-
-```bash
-export KYBERSWAP_KEYSTORE_PATH=/home/user/.foundry/keystores/["yourKeyStoreName"]
-export KYBERSWAP_KEYSTORE_PASSWORD=yourpassword
-```
-
-### Supported config-file discovery
-
-If environment variables are not set, the server also searches upward from the current working directory and in `$HOME` for:
-
-- `.claude/settings.local.json`
-- `.claude/settings.json`
-- `.codex/config.toml`
-
-Environment variables win over settings files.
-
+These are only used by `swap-simulate` and `swap-status` for `eth_call` and receipt lookups.
 
 ## Usage
 
@@ -145,34 +112,41 @@ Environment variables win over settings files.
   "mcpServers": {
     "kyberswap": {
       "command": "node",
-      "args": ["/path/to/kyberswap-mcp-server/dist/index.js"],
-      "env": {
-        "KYBERSWAP_PRIVATE_KEY": "0x..."
-      }
+      "args": ["/path/to/kyberswap-mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-With Foundry keystore:
+No secrets in the config — the server is read/build only.
 
-```json
-{
-  "mcpServers": {
-    "kyberswap": {
-      "command": "node",
-      "args": ["/path/to/kyberswap-mcp-server/dist/index.js"],
-      "env": {
-        "KEYSTORE_PATH": "/home/user/.foundry/keystores/mykey",
-        "KEYSTORE_PASSWORD": "yourpassword"
-      }
-    }
-  }
-}
-```
-```
+## Typical Workflow
 
-```
+### Swap
+
+1. `get-quote` — inspect the route and economics.
+2. `swap-build` — pass `sender` (your wallet address) to get `to`, `data`, `value`.
+3. `swap-simulate` — dry-run the calldata with `eth_call`. Confirm `status: success`.
+4. Sign and broadcast the tx with your own wallet (`cast send`, viem, ethers, etc.).
+5. `swap-status` — verify inclusion by passing the resulting `txHash`.
+
+Routes expire in ~30 seconds. If `swap-simulate` returns `reverted` with an expired-route reason, call `swap-build` again for a fresh route.
+
+### Limit order
+
+1. `limit-order-build` — returns the approval target and EIP-712 typed data to sign.
+2. Ensure the maker has approved the approval target for the maker asset.
+3. Sign the typed data with your wallet (`eth_signTypedData_v4`).
+4. `limit-order-submit` — pass the signature and order params to post the order.
+5. Monitor with `order-manager`.
+
+### Cancel a limit order
+
+1. `limit-order-cancel-build` — returns EIP-712 typed data for a gasless cancel.
+2. Sign the typed data with your wallet.
+3. `limit-order-cancel-submit` — post the signed cancel.
+
+The gasless cancellation window is ~90 seconds from order creation. After that, an on-chain hard-cancel transaction is required (not provided by this server — use the KyberSwap UI or call the limit-order contract directly).
 
 ## Key Tool Notes
 
@@ -185,49 +159,53 @@ Useful for discovery before zapping.
 - Supports `dex`
 - Supports sorting by `tvl`, `volume`, `apr`, or `earnFee`
 
-### `swap-build`, `swap-execute` or `swap-execute-fast`
+Informational only — always confirm the exact pool with the user before calling `zap`.
 
-These tools:
-- Resolve token symbols or addresses
-- Apply token safety checks
-- Use smart slippage defaults when omitted
-- Handle ERC-20 approval where needed
-- Simulate before broadcasting in execute flows
+### `swap-build`
+
+- Requires `sender` (the address that will sign and broadcast)
+- Resolves token symbols or addresses
+- Applies token safety checks (honeypot, FOT)
+- Uses smart slippage defaults when omitted
+- Returns reviewable `to`/`data`/`value` — does not broadcast
 
 ### `zap`
 
-The `zap` build tool supports both directions through `action`:
+Supports both directions through `action`:
 
 - `action: "in"` for adding liquidity
 - `action: "out"` for removing liquidity from an existing position into a chosen token
 
 For `zap in`, common inputs are:
+- `sender`
 - `tokenIn`
 - `amountIn`
 - `pool`
 - one range mode: `tickLower/tickUpper`, `fullRange`, `priceLower/priceUpper`, or `positionId`
 
 For `zap out`, common inputs are:
+- `sender`
 - `positionId`
 - `pool`
 - `tokenOut`
 - optional `liquidityOut`
 - optional `burnNft`
 
-The tool returns reviewable calldata and does not execute on-chain.
+Returns reviewable calldata. Does not execute on-chain.
 
-### `zap-fast`
+### `swap-simulate`
 
-`zap-fast` now supports both:
-- `action: "in"`
-- `action: "out"`
+Calls `eth_call` against the swap calldata — no gas, no wallet, no signature. Use after `swap-build` and before broadcasting. On revert, the tool decodes the reason and lists likely causes.
 
-For supported V4-style/NFT-managed pools, the fast zap-out path can automatically send `setApprovalForAll(...)` on the position manager before execution if the zap router is not yet authorized.
+### `swap-status`
 
-Fast execution flows also:
-- check balances where relevant
-- simulate before broadcasting
-- return approval transaction hashes when approvals were needed
+Pass a tx hash after broadcasting. For a successful tx, returns block number and gas used. For a failed tx, replays the call at the same block to decode the revert reason.
+
+### Limit orders
+
+- `limit-order-build` blocks native ETH as maker asset — use WETH (or the wrapped native equivalent).
+- The approval target is the KyberSwap DSLO protocol contract; make sure the maker has approved it for the maker asset before submitting.
+- Orders are EIP-712 typed data; sign with `eth_signTypedData_v4`.
 
 ## Common Examples
 
@@ -237,11 +215,15 @@ Fast execution flows also:
 
 ### Build a swap
 
-`Build a swap on Arbitrum from 0.1 ETH to USDC, but do not execute it.`
+`Build a swap on Arbitrum from 0.1 ETH to USDC for sender 0xYourWallet...`
 
-### Execute a swap
+### Simulate before broadcasting
 
-`Swap 0.05 ETH to USDC on Base and execute it immediately.`
+`Simulate the last swap calldata on Arbitrum before I sign it.`
+
+### Check a tx after broadcasting
+
+`Check the status of tx 0xabc... on Base.`
 
 ### Inspect pools before zapping
 
@@ -249,23 +231,19 @@ Fast execution flows also:
 
 ### Build a zap-in
 
-`Build a zap-in on Ethereum using 1000 USDC into pool 0x... with full range, but do not execute it.`
+`Build a zap-in on Ethereum using 1000 USDC into pool 0x... with full range for sender 0xYourWallet...`
 
 ### Build a zap-out
 
-`Build a zap-out on BSC for position 12345 in pool 0x..., withdraw everything into USDT.`
-
-### Execute a zap-out
-
-`Zap out immediately on BSC from Uniswap V4 pool 0x... for position 12345 into USDT.`
+`Build a zap-out on BSC for position 12345 in pool 0x..., withdraw everything into USDT for sender 0xYourWallet...`
 
 ### Create a limit order
 
-`Create a limit order on Ethereum to sell 1000 USDC for 0.5 WETH at price $4000.`
+`Build a limit order on Ethereum to sell 1000 USDC for 0.5 WETH at price $4000 for maker 0xYourWallet...`
 
 ### Query positions
 
-`Show my liquidity positions on Ethereum for wallet 0xYourWallet....`
+`Show my liquidity positions on Ethereum for wallet 0xYourWallet...`
 
 ## Development Notes
 
@@ -273,3 +251,4 @@ Fast execution flows also:
 - `npm run build` compiles TypeScript to `dist/`.
 - `npm run dev` runs the server directly from `src/index.ts` via `tsx`.
 - The repo is `type: "module"` and uses Node ESM.
+- API requests time out after 15 seconds.

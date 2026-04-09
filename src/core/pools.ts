@@ -396,7 +396,7 @@ export async function resolvePoolReference(
   if (filteredCandidates.length > 1 && options.allowAutoSelect === false) {
     throw new Error(
       `Pool query "${trimmed}" matched ${filteredCandidates.length} pools on ${chain.slug}. ` +
-      "For zap-fast, please specify the exact pool address or narrow it with dex and feeTier."
+      "Please specify the exact pool address or narrow it with dex and feeTier."
     );
   }
 
