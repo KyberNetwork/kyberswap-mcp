@@ -1,4 +1,5 @@
 const CLIENT_ID = "ai-agent-mcp";
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export const API_BASES = {
   aggregator: "https://aggregator-api.kyberswap.com",
@@ -7,6 +8,12 @@ export const API_BASES = {
   earnService: "https://earn-service.kyberswap.com",
   zapApi: "https://zap-api.kyberswap.com",
 } as const;
+
+function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(id));
+}
 
 export class KyberClient {
   async get<T = any>(baseUrl: string, path: string, params?: Record<string, string>): Promise<T> {
@@ -19,13 +26,21 @@ export class KyberClient {
       }
     }
 
-    const res = await fetch(url.toString(), {
-      method: "GET",
-      headers: {
-        "X-Client-Id": CLIENT_ID,
-        Accept: "application/json",
-      },
-    });
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(url.toString(), {
+        method: "GET",
+        headers: {
+          "X-Client-Id": CLIENT_ID,
+          Accept: "application/json",
+        },
+      });
+    } catch (e: any) {
+      if (e.name === "AbortError") {
+        throw new Error(`KyberSwap API timed out after ${REQUEST_TIMEOUT_MS / 1000}s (${url.pathname})`);
+      }
+      throw e;
+    }
 
     if (!res.ok) {
       const body = await res.text();
@@ -38,15 +53,23 @@ export class KyberClient {
   async post<T = any>(baseUrl: string, path: string, body: unknown): Promise<T> {
     const url = new URL(path, baseUrl);
 
-    const res = await fetch(url.toString(), {
-      method: "POST",
-      headers: {
-        "X-Client-Id": CLIENT_ID,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(url.toString(), {
+        method: "POST",
+        headers: {
+          "X-Client-Id": CLIENT_ID,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (e: any) {
+      if (e.name === "AbortError") {
+        throw new Error(`KyberSwap API timed out after ${REQUEST_TIMEOUT_MS / 1000}s (${url.pathname})`);
+      }
+      throw e;
+    }
 
     if (!res.ok) {
       const text = await res.text();

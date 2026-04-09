@@ -9,6 +9,8 @@ import { registerGetPoolInfo } from "./tools/get-pool-info.js";
 import { registerOrderManager } from "./tools/order-manager.js";
 import { registerPositionManager } from "./tools/position-manager.js";
 import { registerSwapBuild } from "./tools/swap-build.js";
+import { registerSwapSimulate } from "./tools/swap-simulate.js";
+import { registerSwapStatus } from "./tools/swap-status.js";
 import { registerSwapExecute } from "./tools/swap-execute.js";
 import { registerSwapExecuteFast } from "./tools/swap-execute-fast.js";
 import { registerZap } from "./tools/zap.js";
@@ -31,6 +33,10 @@ registerPositionManager(server);
 // Build tools
 registerSwapBuild(server);
 registerZap(server);
+
+// Verify tools (read-only, no wallet needed)
+registerSwapSimulate(server);
+registerSwapStatus(server);
 
 // Execute tools
 registerSwapExecute(server);

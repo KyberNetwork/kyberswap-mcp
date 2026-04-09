@@ -35,15 +35,30 @@ export function registerOrderManager(server: McpServer) {
         }
 
         const allOrders = [];
+        const queryErrors: string[] = [];
         for (const status of statuses) {
-          const result = await queryOrders({
-            chainId: chain.chainId.toString(),
-            maker: params.makerAddress,
-            status: status,
-            page: (params.page || 1).toString(),
-            pageSize: (params.pageSize || 20).toString(),
-          });
-          allOrders.push(...result.orders);
+          try {
+            const result = await queryOrders({
+              chainId: chain.chainId.toString(),
+              maker: params.makerAddress,
+              status: status,
+              page: (params.page || 1).toString(),
+              pageSize: (params.pageSize || 20).toString(),
+            });
+            allOrders.push(...result.orders);
+          } catch (e: any) {
+            queryErrors.push(`${status}: ${e.message}`);
+          }
+        }
+
+        if (queryErrors.length > 0 && allOrders.length === 0) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: `Error querying orders — the limit order service may be temporarily unavailable:\n${queryErrors.join("\n")}`,
+            }],
+            isError: true,
+          };
         }
 
         if (allOrders.length === 0) {
@@ -124,6 +139,9 @@ export function registerOrderManager(server: McpServer) {
               totalOrders: orders.length,
               summary,
               orders,
+              ...(queryErrors.length > 0 && {
+                warnings: [`Partial results — some status queries failed: ${queryErrors.join("; ")}`],
+              }),
             }, null, 2),
           }],
         };
