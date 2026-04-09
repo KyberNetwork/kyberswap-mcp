@@ -11,12 +11,11 @@ import { registerPositionManager } from "./tools/position-manager.js";
 import { registerSwapBuild } from "./tools/swap-build.js";
 import { registerSwapSimulate } from "./tools/swap-simulate.js";
 import { registerSwapStatus } from "./tools/swap-status.js";
-import { registerSwapExecute } from "./tools/swap-execute.js";
-import { registerSwapExecuteFast } from "./tools/swap-execute-fast.js";
 import { registerZap } from "./tools/zap.js";
-import { registerZapFast } from "./tools/zap-fast.js";
-import { registerLimitOrder } from "./tools/limit-order.js";
-import { registerLimitOrderFast } from "./tools/limit-order-fast.js";
+import { registerLimitOrderBuild } from "./tools/limit-order-build.js";
+import { registerLimitOrderSubmit } from "./tools/limit-order-submit.js";
+import { registerLimitOrderCancelBuild } from "./tools/limit-order-cancel-build.js";
+import { registerLimitOrderCancelSubmit } from "./tools/limit-order-cancel-submit.js";
 
 const server = new McpServer({
   name: "kyberswap-mcp-server",
@@ -38,14 +37,11 @@ registerZap(server);
 registerSwapSimulate(server);
 registerSwapStatus(server);
 
-// Execute tools
-registerSwapExecute(server);
-registerSwapExecuteFast(server);
-registerZapFast(server);
-
-// Limit order tools
-registerLimitOrder(server);
-registerLimitOrderFast(server);
+// Limit order tools (build → sign externally → submit)
+registerLimitOrderBuild(server);
+registerLimitOrderSubmit(server);
+registerLimitOrderCancelBuild(server);
+registerLimitOrderCancelSubmit(server);
 
 async function main() {
   const transport = new StdioServerTransport();

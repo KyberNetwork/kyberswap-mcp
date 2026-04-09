@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { resolveChain } from "../config/chains.js";
-import { getAccount } from "../core/wallet.js";
 import { checkTokenSafety } from "../core/safety.js";
 import { getTokenUsdQuote, getUsdValue } from "../core/pricing.js";
 import {
@@ -20,6 +19,7 @@ export function registerZap(server: McpServer) {
     "Build a reviewable zap transaction for concentrated liquidity: zap-in to add liquidity, or zap-out to remove liquidity into a chosen token. Only use this after the user has confirmed the exact pool and position/range. Do not auto-select ranked pools from get-pool-info.",
     {
       chain: z.string().describe("Chain name or chain ID"),
+      sender: z.string().describe("Sender wallet address (the address that will sign and broadcast the transaction)"),
       action: z.enum(["in", "out"]).optional().describe("Zap direction. Defaults to 'in'."),
       tokenIn: z.string().optional().describe("Input token symbol or address. Required when action='in'."),
       amountIn: z.union([z.string(), z.number()]).transform(String).optional().describe("Amount of tokenIn (human-readable). Required when action='in'."),
@@ -43,7 +43,7 @@ export function registerZap(server: McpServer) {
       try {
         const chain = resolveChain(params.chain);
         assertZapSupported(chain);
-        const sender = getAccount().address;
+        const sender = params.sender;
         const action = params.action || "in";
 
         if (!isPoolAddressOrId(params.pool)) {
@@ -205,7 +205,7 @@ export function registerZap(server: McpServer) {
           sender,
           chain: chain.slug,
           routerAddress: built.txData.routerAddress,
-          note: "Review the selected pool and range with the user before executing this zap with zap-fast.",
+          note: "Review the selected pool and range with the user before signing and broadcasting this zap transaction.",
         };
 
         if (warnings.length > 0) result.warnings = warnings;
