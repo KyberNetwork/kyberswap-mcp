@@ -43,7 +43,7 @@ The server includes:
 
 ## Supported Chains
 
-The chain registry currently includes 18 EVM chains:
+The chain registry currently includes 24 EVM chains:
 
 - `ethereum`
 - `bsc`
@@ -63,6 +63,12 @@ The chain registry currently includes 18 EVM chains:
 - `etherlink`
 - `monad`
 - `megaeth`
+- `ink`
+- `robinhood`
+- `rise`
+- `arc`
+- `elysium`
+- `fraxtal`
 
 ## Installation
 

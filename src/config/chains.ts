@@ -173,6 +173,60 @@ export const CHAINS: Record<string, ChainConfig> = {
     defaultRpcUrl: "https://rpc.megaeth.com",
     explorerTxUrl: "https://explorer.megaeth.com/tx/",
   },
+  ink: {
+    chainId: 57073,
+    slug: "ink",
+    nativeSymbol: "ETH",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0x4200000000000000000000000000000000000006",
+    defaultRpcUrl: "https://rpc-gel.inkonchain.com",
+    explorerTxUrl: "https://explorer.inkonchain.com/tx/",
+  },
+  robinhood: {
+    chainId: 4663,
+    slug: "robinhood",
+    nativeSymbol: "ETH",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    defaultRpcUrl: "https://rpc.mainnet.chain.robinhood.com",
+    explorerTxUrl: "https://robinhoodchain.blockscout.com/tx/",
+  },
+  rise: {
+    chainId: 4153,
+    slug: "rise",
+    nativeSymbol: "ETH",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0x4200000000000000000000000000000000000006",
+    defaultRpcUrl: "https://rpc.risechain.com",
+    explorerTxUrl: "https://explorer.risechain.com/tx/",
+  },
+  arc: {
+    chainId: 5042,
+    slug: "arc",
+    nativeSymbol: "USDC",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0x3600000000000000000000000000000000000000",
+    defaultRpcUrl: "https://rpc.mainnet.arc.io",
+    explorerTxUrl: "https://explorer.arc.io/tx/",
+  },
+  elysium: {
+    chainId: 99901,
+    slug: "elysium",
+    nativeSymbol: "HYPE",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81",
+    defaultRpcUrl: "https://rpc.elysium.kinetiq.xyz",
+    explorerTxUrl: "https://elysium.kinetiq.xyz/tx/",
+  },
+  fraxtal: {
+    chainId: 252,
+    slug: "fraxtal",
+    nativeSymbol: "FRAX",
+    nativeSentinel: NATIVE_SENTINEL,
+    wrappedNative: "0xFc00000000000000000000000000000000000002",
+    defaultRpcUrl: "https://rpc.frax.com",
+    explorerTxUrl: "https://fraxscan.com/tx/",
+  },
 };
 
 const CHAIN_ID_MAP: Record<number, string> = {};
@@ -181,12 +235,15 @@ for (const [slug, config] of Object.entries(CHAINS)) {
 }
 
 export function resolveChain(input: string): ChainConfig {
-  const lower = input.toLowerCase();
+  const trimmed = input.trim();
+  const lower = trimmed.toLowerCase();
   if (CHAINS[lower]) return CHAINS[lower];
 
-  const chainId = parseInt(input, 10);
-  if (!isNaN(chainId) && CHAIN_ID_MAP[chainId]) {
-    return CHAINS[CHAIN_ID_MAP[chainId]];
+  if (/^\d+$/.test(trimmed)) {
+    const chainId = parseInt(trimmed, 10);
+    if (CHAIN_ID_MAP[chainId]) {
+      return CHAINS[CHAIN_ID_MAP[chainId]];
+    }
   }
 
   const slugs = Object.keys(CHAINS).join(", ");

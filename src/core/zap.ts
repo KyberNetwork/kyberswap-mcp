@@ -34,6 +34,8 @@ export const ZAP_SUPPORTED_CHAINS = new Set([
   "sonic",
   "berachain",
   "ronin",
+  "monad",
+  "robinhood",
 ]);
 const MAX_V3_TICK = 887272;
 const UNISWAP_V4_POSITION_MANAGER_ABI = [
@@ -341,6 +343,7 @@ const STABLE_LIKE_SYMBOLS = new Set([
   "PYUSD",
   "GHO",
   "CRVUSD",
+  "USDG",
 ]);
 
 function normalizeTokenSymbolForHeuristics(symbol: string): string {

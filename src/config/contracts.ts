@@ -16,7 +16,8 @@ export const ZAP_V4_POSITION_MANAGERS: Record<string, string> = {
   polygon: "0x1ec2ebf4f37e7363fdfe3551602425af0b3ceef9",
   avalanche: "0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd",
   celo:"0xf7965f3981e4d5bc383bfbcb61501763e9068ca9",
-  monad:"0x5b7ec4a94ff9bedb700fb82ab09d5846972f4016"
+  monad:"0x5b7ec4a94ff9bedb700fb82ab09d5846972f4016",
+  robinhood: "0x58daec3116aae6d93017baaea7749052e8a04fa7",
 };
 
 export const PANCAKE_INFINITY_CL_POSITION_MANAGERS: Record<string, string> = {

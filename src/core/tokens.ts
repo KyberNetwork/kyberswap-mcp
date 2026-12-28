@@ -111,6 +111,40 @@ export const TOKEN_REGISTRY: Record<string, Record<string, TokenInfo>> = {
   unichain: {
     ETH: { address: NATIVE_TOKEN_SENTINEL, symbol: "ETH", decimals: 18, name: "Ether" },
   },
+  ink: {
+    ETH: { address: NATIVE_TOKEN_SENTINEL, symbol: "ETH", decimals: 18, name: "Ether" },
+    WETH: { address: "0x4200000000000000000000000000000000000006", symbol: "WETH", decimals: 18, name: "Wrapped Ether" },
+    USDC: { address: "0x2D270e6886d130D724215A266106e6832161EAEd", symbol: "USDC", decimals: 6, name: "USD Coin" },
+    "USDC.E": { address: "0xF1815bd50389c46847f0Bda824eC8da914045D14", symbol: "USDC.e", decimals: 6, name: "Bridged USDC" },
+    USDT0: { address: "0x0200C29006150606B650577BBE7B6248F58470c1", symbol: "USD₮0", decimals: 6, name: "USD₮0" },
+    "USD₮0": { address: "0x0200C29006150606B650577BBE7B6248F58470c1", symbol: "USD₮0", decimals: 6, name: "USD₮0" },
+  },
+  robinhood: {
+    ETH: { address: NATIVE_TOKEN_SENTINEL, symbol: "ETH", decimals: 18, name: "Ether" },
+    WETH: { address: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", symbol: "WETH", decimals: 18, name: "Wrapped Ether" },
+    USDG: { address: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", symbol: "USDG", decimals: 6, name: "Global Dollar" },
+    USDE: { address: "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34", symbol: "USDe", decimals: 18, name: "Ethena USDe" },
+  },
+  rise: {
+    ETH: { address: NATIVE_TOKEN_SENTINEL, symbol: "ETH", decimals: 18, name: "Ether" },
+    WETH: { address: "0x4200000000000000000000000000000000000006", symbol: "WETH", decimals: 18, name: "Wrapped Ether" },
+    "USDC.E": { address: "0xe436820ba0C69702c1d3E601d421c0eF38262739", symbol: "USDC.e", decimals: 6, name: "Bridged USDC" },
+  },
+  arc: {
+    USDC: { address: "0x3600000000000000000000000000000000000000", symbol: "USDC", decimals: 6, name: "USD Coin" },
+    EURC: { address: "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1", symbol: "EURC", decimals: 6, name: "EURC" },
+  },
+  elysium: {
+    HYPE: { address: NATIVE_TOKEN_SENTINEL, symbol: "HYPE", decimals: 18, name: "HYPE" },
+    WHYPE: { address: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81", symbol: "WHYPE", decimals: 18, name: "Wrapped HYPE" },
+    USDC: { address: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", symbol: "USDC", decimals: 6, name: "USD Coin" },
+  },
+  fraxtal: {
+    FRAX: { address: NATIVE_TOKEN_SENTINEL, symbol: "FRAX", decimals: 18, name: "Frax" },
+    WFRAX: { address: "0xFc00000000000000000000000000000000000002", symbol: "WFRAX", decimals: 18, name: "Wrapped Frax" },
+    FRXUSD: { address: "0xFc00000000000000000000000000000000000001", symbol: "frxUSD", decimals: 18, name: "Frax USD" },
+    USDE: { address: "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34", symbol: "USDe", decimals: 18, name: "USDe" },
+  },
 };
 
 // Native token aliases per chain
@@ -124,6 +158,9 @@ const NATIVE_ALIASES: Record<string, string[]> = {
   hyperevm: ["ETH", "ETHER"],
   plasma: ["ETH", "ETHER"],
   megaeth: ["ETH", "ETHER"],
+  ink: ["ETH", "ETHER"],
+  robinhood: ["ETH", "ETHER"],
+  rise: ["ETH", "ETHER"],
   bsc: ["BNB"],
   polygon: ["POL", "MATIC"],
   avalanche: ["AVAX"],
@@ -133,6 +170,8 @@ const NATIVE_ALIASES: Record<string, string[]> = {
   ronin: ["RON"],
   etherlink: ["XTZ"],
   monad: ["MON"],
+  elysium: ["HYPE"],
+  fraxtal: ["FRAX"],
 };
 
 function isNativeAlias(symbol: string, chain: ChainConfig): boolean {
@@ -273,7 +312,7 @@ export function getStableQuoteTokens(chain: ChainConfig): TokenInfo[] {
   const chainRegistry = TOKEN_REGISTRY[chain.slug];
   if (!chainRegistry) return [];
 
-  return ["USDC", "USDT", "USDC.E", "USDT.E"]
+  return ["USDC", "USDT", "USDC.E", "USDT.E", "USDG", "FRXUSD", "USDE"]
     .map((symbol) => chainRegistry[symbol])
     .filter((token): token is TokenInfo => Boolean(token));
 }

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { resolveChain } from "../config/chains.js";
 import { resolveToken } from "../core/tokens.js";
-import { searchTokens, getHoneypotInfo } from "../api/token-api.js";
+import { getTokenByAddress, getHoneypotInfo } from "../api/token-api.js";
 import type { TokenApiResult } from "../interfaces/token-api.js";
 import { formatUsd } from "../utils/format.js";
 import { isNativeSentinel, isValidAddress } from "../utils/validation.js";
@@ -10,42 +10,21 @@ import { getTokenUsdQuote } from "../core/pricing.js";
 
 async function getExtendedTokenInfo(
   chainId: string,
-  input: string,
   resolvedAddress: string,
-  resolvedSymbol: string,
 ): Promise<TokenApiResult | null> {
-  const queries = [
-    resolvedSymbol,
-    input,
-  ].filter((value, index, array) => value && array.indexOf(value) === index);
-
-  for (const query of queries) {
-    try {
-      const results = await searchTokens(chainId, query);
-      const exactAddress = results.find(
-        (token) => token.address.toLowerCase() === resolvedAddress.toLowerCase(),
-      );
-      if (exactAddress) return exactAddress;
-
-      const exactSymbol = results.find(
-        (token) => token.symbol.toUpperCase() === resolvedSymbol.toUpperCase(),
-      );
-      if (exactSymbol) return exactSymbol;
-    } catch {
-      // Keep the tool usable even if metadata lookup fails.
-    }
+  try {
+    return await getTokenByAddress(chainId, resolvedAddress);
+  } catch {
+    // Keep the tool usable even if metadata lookup fails.
+    return null;
   }
-
-  return null;
 }
 
 async function resolveSingleToken(chain: ReturnType<typeof resolveChain>, tokenInput: string) {
   const tokenInfo = await resolveToken(tokenInput, chain);
   const apiInfo = await getExtendedTokenInfo(
     chain.chainId.toString(),
-    tokenInput,
     tokenInfo.address,
-    tokenInfo.symbol,
   );
 
   let safety = null;
