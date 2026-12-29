@@ -147,7 +147,8 @@ export const TOKEN_REGISTRY: Record<string, Record<string, TokenInfo>> = {
   },
 };
 
-// Native token aliases per chain
+// Native token aliases per chain. `arc` is intentionally omitted so "USDC" resolves to the
+// canonical 6-decimal ERC-20 predeploy (0x3600…), while the 18-decimal native gas sentinel remains reachable by address.
 const NATIVE_ALIASES: Record<string, string[]> = {
   ethereum: ["ETH", "ETHER"],
   arbitrum: ["ETH", "ETHER"],
@@ -326,6 +327,9 @@ export function isRegistryToken(chain: ChainConfig, tokenAddress: string): boole
  */
 export function toWrappedToken(token: TokenInfo, chain: ChainConfig): TokenInfo {
   if (token.address.toLowerCase() === NATIVE_TOKEN_SENTINEL.toLowerCase()) {
+    const registryToken = findRegistryTokenByAddress(chain, chain.wrappedNative);
+    if (registryToken) return { ...registryToken };
+
     return {
       address: chain.wrappedNative,
       symbol: `W${chain.nativeSymbol}`,

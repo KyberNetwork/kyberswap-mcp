@@ -19,7 +19,7 @@ import {
 } from "./pools.js";
 import { getPublicClient } from "./wallet.js";
 import { normalizeDecimalAmount, toWei } from "../utils/format.js";
-import { getDefaultSlippage } from "../utils/slippage.js";
+import { getDefaultSlippage, isNonStableOnChain } from "../utils/slippage.js";
 import { resolveToken, type TokenInfo } from "./tokens.js";
 
 export const ZAP_SUPPORTED_CHAINS = new Set([
@@ -328,6 +328,7 @@ const STABLE_LIKE_SYMBOLS = new Set([
   "USDCE",
   "USDT",
   "USDTE",
+  "USDT0",
   "USDBC",
   "USDB",
   "BUSD",
@@ -340,6 +341,7 @@ const STABLE_LIKE_SYMBOLS = new Set([
   "LUSD",
   "SUSD",
   "FRAX",
+  "FRXUSD",
   "PYUSD",
   "GHO",
   "CRVUSD",
@@ -347,11 +349,12 @@ const STABLE_LIKE_SYMBOLS = new Set([
 ]);
 
 function normalizeTokenSymbolForHeuristics(symbol: string): string {
-  return symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return symbol.toUpperCase().replace(/₮/g, "T").replace(/[^A-Z0-9]/g, "");
 }
 
-function isStableLikeToken(token: TokenInfo): boolean {
-  return STABLE_LIKE_SYMBOLS.has(normalizeTokenSymbolForHeuristics(token.symbol));
+export function isStableLikeToken(token: TokenInfo, chain: ChainConfig): boolean {
+  return !isNonStableOnChain(token.symbol, chain.slug) &&
+    STABLE_LIKE_SYMBOLS.has(normalizeTokenSymbolForHeuristics(token.symbol));
 }
 
 async function resolvePriceQuoteTokens(
@@ -382,7 +385,7 @@ async function resolvePriceQuoteTokens(
     return { baseToken, quoteToken };
   }
 
-  const stableLikeTokens = tokens.filter(isStableLikeToken);
+  const stableLikeTokens = tokens.filter((token) => isStableLikeToken(token, chain));
   if (stableLikeTokens.length === 1) {
     const quoteToken = stableLikeTokens[0];
     const baseToken = quoteToken.address.toLowerCase() === token0.address.toLowerCase() ? token1 : token0;
@@ -728,8 +731,8 @@ export async function resolveZapContext(
 
   const slippage = params.slippage || (
     poolInfo.tokens?.[0]?.symbol && poolInfo.tokens?.[1]?.symbol
-      ? getDefaultSlippage(poolInfo.tokens[0].symbol, poolInfo.tokens[1].symbol)
-      : getDefaultSlippage(tokenIn.symbol, "USDC")
+      ? getDefaultSlippage(poolInfo.tokens[0].symbol, poolInfo.tokens[1].symbol, chain.slug)
+      : getDefaultSlippage(tokenIn.symbol, "USDC", chain.slug)
   );
 
   return {
@@ -773,8 +776,8 @@ export async function resolveZapOutContext(
   const liquidityOut = normalizeLiquidityOut(params.liquidityOut);
   const slippage = params.slippage || (
     poolInfo.tokens?.[0]?.symbol && poolInfo.tokens?.[1]?.symbol
-      ? getDefaultSlippage(poolInfo.tokens[0].symbol, poolInfo.tokens[1].symbol)
-      : getDefaultSlippage(tokenOut.symbol, "USDC")
+      ? getDefaultSlippage(poolInfo.tokens[0].symbol, poolInfo.tokens[1].symbol, chain.slug)
+      : getDefaultSlippage(tokenOut.symbol, "USDC", chain.slug)
   );
 
   return {

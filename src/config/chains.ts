@@ -205,7 +205,7 @@ export const CHAINS: Record<string, ChainConfig> = {
     slug: "arc",
     nativeSymbol: "USDC",
     nativeSentinel: NATIVE_SENTINEL,
-    wrappedNative: "0x3600000000000000000000000000000000000000",
+    wrappedNative: "0x3600000000000000000000000000000000000000", // Canonical 6-decimal ERC-20 interface for native USDC (no WETH9 deposit/withdraw)
     defaultRpcUrl: "https://rpc.mainnet.arc.io",
     explorerTxUrl: "https://explorer.arc.io/tx/",
   },
@@ -237,11 +237,11 @@ for (const [slug, config] of Object.entries(CHAINS)) {
 export function resolveChain(input: string): ChainConfig {
   const trimmed = input.trim();
   const lower = trimmed.toLowerCase();
-  if (CHAINS[lower]) return CHAINS[lower];
+  if (Object.prototype.hasOwnProperty.call(CHAINS, lower)) return CHAINS[lower];
 
   if (/^\d+$/.test(trimmed)) {
     const chainId = parseInt(trimmed, 10);
-    if (CHAIN_ID_MAP[chainId]) {
+    if (Object.prototype.hasOwnProperty.call(CHAIN_ID_MAP, chainId)) {
       return CHAINS[CHAIN_ID_MAP[chainId]];
     }
   }

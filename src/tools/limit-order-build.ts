@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { resolveChain } from "../config/chains.js";
-import { resolveToken } from "../core/tokens.js";
+import { resolveToken, toWrappedToken } from "../core/tokens.js";
 import { getSignMessage } from "../api/limit-order.js";
 import { checkTokenSafety, checkPriceDeviation } from "../core/safety.js";
 import { toWei, fromWei } from "../utils/format.js";
@@ -38,8 +38,9 @@ export function registerLimitOrderBuild(server: McpServer) {
 
         // Limit orders require ERC-20 — block native tokens
         if (makerToken.address.toLowerCase() === chain.nativeSentinel.toLowerCase()) {
+          const erc20Equivalent = toWrappedToken(makerToken, chain);
           return toolError(
-            `Limit orders do not support native ${chain.nativeSymbol}. Use the wrapped version (e.g. W${chain.nativeSymbol}) instead.`,
+            `Limit orders do not support native ${chain.nativeSymbol}. Use the ERC-20 version (${erc20Equivalent.symbol}: ${erc20Equivalent.address}) instead.`,
           );
         }
 
