@@ -36,7 +36,7 @@ export function registerSwapBuild(server: McpServer) {
         ]);
 
         const amountInWei = toWei(params.amountIn, tokenIn.decimals);
-        const slippage = params.slippage || getDefaultSlippage(tokenIn.symbol, tokenOut.symbol);
+        const slippage = params.slippage || getDefaultSlippage(tokenIn.symbol, tokenOut.symbol, chain.slug);
         const warnings: string[] = [];
 
         const chainId = chain.chainId.toString();

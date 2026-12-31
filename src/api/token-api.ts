@@ -84,6 +84,37 @@ export async function searchTokens(
 }
 
 /**
+ * Look up a single token on a specific chain by exact contract address.
+ */
+export async function getTokenByAddress(
+  chainId: string,
+  address: string,
+): Promise<TokenApiResult | null> {
+  const normalizedAddress = address.trim();
+  if (!normalizedAddress) return null;
+
+  const response = await kyberClient.get<TokenSearchResponse>(
+    API_BASES.token,
+    "/api/v1/public/tokens",
+    {
+      chainIds: chainId,
+      address: normalizedAddress,
+    },
+  );
+
+  const targetAddress = normalizedAddress.toLowerCase();
+  const targetChainId = String(chainId);
+
+  return (
+    response.data?.tokens?.find(
+      (token) =>
+        token.address?.toLowerCase() === targetAddress &&
+        String(token.chainId) === targetChainId,
+    ) ?? null
+  );
+}
+
+/**
  * Check if a token is a honeypot or has fee-on-transfer.
  */
 export async function getHoneypotInfo(

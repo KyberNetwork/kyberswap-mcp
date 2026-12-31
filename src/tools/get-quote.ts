@@ -47,7 +47,7 @@ export function registerGetQuote(server: McpServer) {
 
         const summary = res.data.routeSummary;
         const amountOut = fromWei(summary.amountOut, tokenOut.decimals);
-        const slippage = getDefaultSlippage(tokenIn.symbol, tokenOut.symbol);
+        const slippage = getDefaultSlippage(tokenIn.symbol, tokenOut.symbol, chain.slug);
         const route = describeRoute(summary.route);
         const economics = assessTradeEconomics({
           amountInUsd: summary.amountInUsd,
